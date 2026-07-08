@@ -765,6 +765,18 @@ def test_significant_height_is_approximately_recovered():
     assert hs_est == pytest.approx(2.0, rel=0.15)
 
 
+def test_pm_zeroth_moment_recovers_hs_analytically():
+    # Deterministic guard on the spectral normalization: m0 = integral of S(w) dw
+    # equals (Hs/4)^2, so 4*sqrt(m0) == Hs. No sampling noise, so this catches an
+    # ~11% normalization bias that the Monte-Carlo test above cannot.
+    hs, tp = 2.5, 7.0
+    omega_p = 2.0 * math.pi / tp
+    ws = np.linspace(1e-3, 8.0 * omega_p, 200_000)
+    s_vals = np.array([pierson_moskowitz(float(w), omega_p, hs) for w in ws])
+    m0 = float(np.trapezoid(s_vals, ws))
+    assert 4.0 * math.sqrt(m0) == pytest.approx(hs, rel=0.01)
+
+
 def test_pierson_moskowitz_peaks_near_omega_p():
     op = 2 * math.pi / 6.0
     s_peak = pierson_moskowitz(op, op, hs=2.0)
