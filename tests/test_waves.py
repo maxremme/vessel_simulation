@@ -69,3 +69,15 @@ def test_pierson_moskowitz_peaks_near_omega_p():
     s_high = pierson_moskowitz(op * 2.0, op, hs=2.0)
     assert s_peak > s_low
     assert s_peak > s_high
+
+
+def test_pm_zeroth_moment_recovers_hs_analytically():
+    # Deterministic guard on the spectral normalization: m0 = integral of S(w) dw
+    # should equal (Hs/4)^2 exactly, so 4*sqrt(m0) == Hs. No sampling noise here,
+    # so this catches an ~11% normalization bias that the Monte-Carlo test cannot.
+    hs, tp = 2.5, 7.0
+    omega_p = 2.0 * math.pi / tp
+    ws = np.linspace(1e-3, 8.0 * omega_p, 200_000)
+    s_vals = np.array([pierson_moskowitz(float(w), omega_p, hs) for w in ws])
+    m0 = float(np.trapezoid(s_vals, ws))
+    assert 4.0 * math.sqrt(m0) == pytest.approx(hs, rel=0.01)
