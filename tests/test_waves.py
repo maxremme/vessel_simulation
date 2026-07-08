@@ -1,7 +1,9 @@
 import math
+
 import numpy as np
 import pytest
-from sim.seastate import SeaState, GRAVITY
+
+from sim.seastate import GRAVITY, SeaState
 from sim.waves import (
     WaveComponent,
     WaveField,

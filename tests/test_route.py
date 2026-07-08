@@ -1,6 +1,6 @@
-import math
 import pytest
-from sim.route import Route, WAYPOINTS_GEDSER_ROSTOCK, haversine_m
+
+from sim.route import WAYPOINTS_GEDSER_ROSTOCK, Route, haversine_m
 
 
 def test_waypoints_span_gedser_to_rostock():

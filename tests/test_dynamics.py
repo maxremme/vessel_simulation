@@ -1,9 +1,10 @@
 import math
-import numpy as np
+
 import pytest
+
+from sim.dynamics import SeakeepingModel, SeakeepingParams
 from sim.route import Route
-from sim.waves import WaveField, WaveComponent
-from sim.dynamics import SeakeepingModel, SeakeepingParams, VesselState
+from sim.waves import WaveComponent, WaveField
 
 
 def _still_model():

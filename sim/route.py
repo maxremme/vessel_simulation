@@ -57,7 +57,9 @@ class Route:
 
     def __post_init__(self) -> None:
         cum = [0.0]
-        for (a_lat, a_lon), (b_lat, b_lon) in zip(self.waypoints, self.waypoints[1:]):
+        for (a_lat, a_lon), (b_lat, b_lon) in zip(
+            self.waypoints, self.waypoints[1:], strict=False
+        ):
             cum.append(cum[-1] + haversine_m(a_lat, a_lon, b_lat, b_lon))
         self._cum = cum
 
