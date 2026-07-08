@@ -29,13 +29,14 @@ class WaveComponent:
 def pierson_moskowitz(omega: float, omega_p: float, hs: float) -> float:
     """Pierson-Moskowitz spectral density S(omega) [m^2 s], scaled to Hs.
 
-    Shape: S(w) = (alpha / w^5) * exp(-1.25 * (w_p / w)^4), with alpha chosen so
-    that the zeroth moment m0 = (Hs/4)^2. For the PM shape m0 = alpha / (4 w_p^4),
-    hence alpha = 4 w_p^4 * (Hs/4)^2.
+    Shape: S(w) = (alpha / w^5) * exp(-B * (w_p / w)^4), with B = 1.25 and alpha
+    chosen so that the zeroth moment m0 = (Hs/4)^2. For the PM shape
+    m0 = alpha / (4 * B * w_p^4) = alpha / (5 * w_p^4), hence
+    alpha = 5 * w_p^4 * (Hs/4)^2.
     """
     if omega <= 0.0:
         return 0.0
-    alpha = 4.0 * omega_p ** 4 * (hs / 4.0) ** 2
+    alpha = 5.0 * omega_p ** 4 * (hs / 4.0) ** 2
     return (alpha / omega ** 5) * math.exp(-1.25 * (omega_p / omega) ** 4)
 
 

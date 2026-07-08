@@ -16,6 +16,7 @@ def test_single_component_elevation_is_cosine():
     field = WaveField([c])
     assert field.elevation(0.0, 0.0, 0.0) == pytest.approx(1.0)          # cos(0)
     assert field.elevation(math.pi / 0.5, 0.0, 0.0) == pytest.approx(-1.0)  # cos(pi)
+    assert field.elevation(0.0, 0.0, math.pi) == pytest.approx(-1.0)     # cos(-omega*t) = cos(pi)
 
 
 def test_slope_matches_finite_difference():
@@ -58,7 +59,7 @@ def test_significant_height_is_approximately_recovered():
         for _ in range(4000)
     ]
     hs_est = 4.0 * float(np.std(samples))
-    assert hs_est == pytest.approx(2.0, rel=0.20)
+    assert hs_est == pytest.approx(2.0, rel=0.15)
 
 
 def test_pierson_moskowitz_peaks_near_omega_p():
