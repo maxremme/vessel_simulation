@@ -1,1 +1,25 @@
-/.DS_Store
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+kafka_env/
+
+# Build / output artifacts
+out/
+build/
+dist/
+*.class
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
+
+# Simulation output
+/out/
+*.png
+!docs/**/*.png
