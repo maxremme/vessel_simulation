@@ -20,6 +20,16 @@ dist/
 .vscode/
 
 
+# Local-only, uncommitted files
+
+
+
+
+
+# Scientific data downloads
+*.nc
+*.nc4
+
 # Simulation output
 /out/
 *.png
