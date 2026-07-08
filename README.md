@@ -10,7 +10,7 @@ TimescaleDB, and visualizes it in Grafana.
 
 ## Status
 - [x] Phase 0 — repo reset & tooling
-- [ ] Phase 1 — simulation core (route, waves, seakeeping, sensors)
+- [x] Phase 1 — simulation core (route, waves, seakeeping, sensors)
 - [ ] Phase 2 — environment data sources (open-meteo, CMEMS)
 - [ ] Phase 3 — Kafka streaming backbone
 - [ ] Phase 4 — PyFlink motion analytics
