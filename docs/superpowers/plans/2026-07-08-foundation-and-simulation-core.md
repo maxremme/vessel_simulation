@@ -972,9 +972,14 @@ def test_step_advances_time_and_position():
 
 
 def test_static_slope_produces_offset_pitch():
-    # A frozen (omega=0) wave gives a constant slope; pitch should settle near it.
+    # A frozen (omega=0) wave with a pi/2 phase presents a CONSTANT non-zero slope
+    # at the vessel's near-origin position: eta = cos(kx*x + pi/2), so
+    # d(eta)/dx = -kx*sin(kx*x + pi/2) = -kx*cos(kx*x) ~ -kx at x~0. (A plain
+    # cosine, phase=0, has zero slope at the origin, so pitch would settle at ~0
+    # and this assertion would spuriously fail.) Pitch should settle toward the
+    # heading-projected static slope -> a non-zero offset.
     route = Route(waypoints=[(54.56, 11.93), (54.19, 12.09)], speed_mps=0.0001)
-    field = WaveField([WaveComponent(amp=1.0, omega=0.0, kx=0.02, ky=0.0, phase=0.0)])
+    field = WaveField([WaveComponent(amp=1.0, omega=0.0, kx=0.02, ky=0.0, phase=math.pi / 2)])
     model = SeakeepingModel(route, field, SeakeepingParams())
     state = model.initial_state()
     for _ in range(20000):
