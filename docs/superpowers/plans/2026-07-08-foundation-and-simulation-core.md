@@ -718,6 +718,8 @@ def test_single_component_elevation_is_cosine():
     field = WaveField([c])
     assert field.elevation(0.0, 0.0, 0.0) == pytest.approx(1.0)          # cos(0)
     assert field.elevation(math.pi / 0.5, 0.0, 0.0) == pytest.approx(-1.0)  # cos(pi)
+    # exercise the temporal term: eta(0,0,t) = cos(-omega*t) = cos(t)
+    assert field.elevation(0.0, 0.0, math.pi) == pytest.approx(-1.0)     # cos(-pi)
 
 
 def test_slope_matches_finite_difference():
@@ -760,7 +762,7 @@ def test_significant_height_is_approximately_recovered():
         for _ in range(4000)
     ]
     hs_est = 4.0 * float(np.std(samples))
-    assert hs_est == pytest.approx(2.0, rel=0.20)
+    assert hs_est == pytest.approx(2.0, rel=0.15)
 
 
 def test_pierson_moskowitz_peaks_near_omega_p():
@@ -812,13 +814,14 @@ class WaveComponent:
 def pierson_moskowitz(omega: float, omega_p: float, hs: float) -> float:
     """Pierson-Moskowitz spectral density S(omega) [m^2 s], scaled to Hs.
 
-    Shape: S(w) = (alpha / w^5) * exp(-1.25 * (w_p / w)^4), with alpha chosen so
-    that the zeroth moment m0 = (Hs/4)^2. For the PM shape m0 = alpha / (4 w_p^4),
-    hence alpha = 4 w_p^4 * (Hs/4)^2.
+    Shape: S(w) = (alpha / w^5) * exp(-B * (w_p / w)^4) with B = 1.25, with alpha
+    chosen so that the zeroth moment m0 = (Hs/4)^2. For this PM shape the closed
+    form is m0 = alpha / (4 * B * w_p^4) = alpha / (5 w_p^4), hence
+    alpha = 5 w_p^4 * (Hs/4)^2  (equivalently alpha = (5/16) Hs^2 w_p^4).
     """
     if omega <= 0.0:
         return 0.0
-    alpha = 4.0 * omega_p ** 4 * (hs / 4.0) ** 2
+    alpha = 5.0 * omega_p ** 4 * (hs / 4.0) ** 2
     return (alpha / omega ** 5) * math.exp(-1.25 * (omega_p / omega) ** 4)
 
 
