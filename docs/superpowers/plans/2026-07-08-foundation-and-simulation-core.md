@@ -17,6 +17,7 @@
 - Learning-first: this plan's two phases each end with a runnable artifact and a `docs/learning/NN-*.md` explainer. No black boxes.
 - Physics uses deep-water linear dispersion (ω² = g·k) and Gerstner/linear wave superposition; no full nonlinear hydrodynamics (spec §7).
 - Determinism: any randomness (wave phases, sensor noise) takes an explicit seeded `numpy.random.Generator`. Tests must be reproducible.
+- Lint gate: run `uv run ruff check .` before every commit and fix all findings — CI runs the same check, so a commit that lints dirty breaks the build. (ruff config selects E, F, I, UP, B; line-length 100.)
 
 ---
 
