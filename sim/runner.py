@@ -26,7 +26,12 @@ from sim.waves import WaveField, components_from_sea_state
 def run(duration: float, dt: float, seed: int) -> dict:
     rng = np.random.default_rng(seed)
     sea = SeaState(hs=2.0, tp=6.0, mean_dir_deg=200.0, spread_deg=20.0)
-    env = ConstantEnvironmentSource(sea)  # noqa: F841  (used conceptually; Phase 2 swaps this)
+    # Resolve the sea-state through the EnvironmentSource abstraction. Phase 1 uses
+    # a constant offline source; Phase 2 swaps in open-meteo / CMEMS adapters here
+    # without touching the physics below.
+    env = ConstantEnvironmentSource(sea)
+    lat0, lon0 = WAYPOINTS_GEDSER_ROSTOCK[0]
+    sea = env.sea_state(lat0, lon0, 0.0)
     field = WaveField(components_from_sea_state(sea, n=64, rng=rng))
     route = Route(waypoints=WAYPOINTS_GEDSER_ROSTOCK, speed_mps=8.0)
     model = SeakeepingModel(route, field, SeakeepingParams())
