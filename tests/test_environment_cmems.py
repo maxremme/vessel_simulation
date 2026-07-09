@@ -1,4 +1,6 @@
+import numpy as np
 import pytest
+import xarray as xr
 
 from sim.environment import CMEMSSource, EnvironmentSourceError
 
@@ -19,18 +21,32 @@ def test_maps_cmems_variables_and_converts_direction(make_cmems_dataset):
     assert sea.spread_deg == pytest.approx(20.0)
 
 
-def test_selects_nearest_grid_point(make_cmems_dataset):
-    ds = make_cmems_dataset(hs=1.0, tp=5.0, vmdr=0.0)
+def test_selects_nearest_grid_point():
+    # Distinct VHM0 per latitude row so "nearest" selection is actually
+    # distinguishable from picking any other grid cell.
+    lats = np.array([54.2, 54.4, 54.6])
+    lons = np.array([11.9, 12.0, 12.1])
+    times = np.array(["2026-07-08T00:00:00"], dtype="datetime64[ns]")
+    shape = (len(times), len(lats), len(lons))
+    hs_by_lat = np.array([1.0, 2.0, 3.0]).reshape(1, 3, 1) * np.ones(shape)
+    ds = xr.Dataset(
+        {
+            "VHM0": (("time", "latitude", "longitude"), hs_by_lat),
+            "VTPK": (("time", "latitude", "longitude"), np.full(shape, 5.0)),
+            "VMDR": (("time", "latitude", "longitude"), np.full(shape, 0.0)),
+        },
+        coords={"time": times, "latitude": lats, "longitude": lons},
+    )
     captured = {}
 
     def fake_open_dataset(**kwargs):
         captured.update(kwargs)
         return ds
 
-    # request a point slightly off-grid; nearest selection must not raise
+    # request a point slightly off-grid but closest to latitude=54.4 (hs=2.0)
     src = CMEMSSource(open_dataset_fn=fake_open_dataset)
     sea = src.sea_state(54.37, 12.02, 0.0)
-    assert sea.hs == pytest.approx(1.0)
+    assert sea.hs == pytest.approx(2.0)
     assert captured["dataset_id"]  # the adapter passed a dataset id through
 
 

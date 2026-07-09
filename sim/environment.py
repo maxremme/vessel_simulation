@@ -7,17 +7,14 @@ live calls are exercised only by @pytest.mark.integration tests.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import requests
 
 from sim.seastate import ConstantEnvironmentSource, EnvironmentSource, SeaState
 
 OPEN_METEO_URL = "https://marine-api.open-meteo.com/v1/marine"
-_OPEN_METEO_CURRENT_FIELDS = (
-    "wave_height,wave_period,wave_direction,"
-    "wind_wave_height,wind_wave_period,"
-    "swell_wave_height,swell_wave_period,"
-    "ocean_current_velocity,ocean_current_direction"
-)
+_OPEN_METEO_CURRENT_FIELDS = "wave_height,wave_period,wave_direction"
 
 
 class EnvironmentSourceError(RuntimeError):
@@ -37,7 +34,7 @@ def wave_dir_to_math_toward(compass_from_deg: float) -> float:
 class OpenMeteoSource:
     """EnvironmentSource backed by the open-meteo marine API (free, no auth)."""
 
-    def __init__(self, get_fn=requests.get, timeout: float = 10.0,
+    def __init__(self, get_fn: Callable = requests.get, timeout: float = 10.0,
                  default_spread_deg: float = 25.0) -> None:
         self._get = get_fn
         self._timeout = timeout
@@ -86,7 +83,7 @@ class CMEMSSource:
     supply a fake need neither the package nor credentials).
     """
 
-    def __init__(self, open_dataset_fn=None,
+    def __init__(self, open_dataset_fn: Callable | None = None,
                  dataset_id: str = DEFAULT_CMEMS_WAVE_DATASET,
                  default_spread_deg: float = 25.0) -> None:
         if open_dataset_fn is None:
@@ -104,12 +101,11 @@ class CMEMSSource:
                 minimum_longitude=lon - 0.2, maximum_longitude=lon + 0.2,
                 minimum_latitude=lat - 0.2, maximum_latitude=lat + 0.2,
             )
+            # latest available time; t_epoch is unused here (mirrors open-meteo).
             point = ds.sel(latitude=lat, longitude=lon, method="nearest").isel(time=-1)
             hs = float(point["VHM0"].values)
             tp = float(point["VTPK"].values)
             vmdr = float(point["VMDR"].values)
-        except EnvironmentSourceError:
-            raise
         except Exception as exc:  # noqa: BLE001 - re-wrapped into a domain error
             raise EnvironmentSourceError(f"CMEMS fetch failed: {exc}") from exc
 

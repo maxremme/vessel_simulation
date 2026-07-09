@@ -19,7 +19,7 @@ import numpy as np
 from sim.dynamics import SeakeepingModel, SeakeepingParams
 from sim.environment import make_environment_source
 from sim.route import WAYPOINTS_GEDSER_ROSTOCK, Route
-from sim.seastate import ConstantEnvironmentSource, SeaState
+from sim.seastate import SeaState
 from sim.sensors import SensorConfig, SensorSuite
 from sim.waves import WaveField, components_from_sea_state
 
@@ -28,8 +28,9 @@ def run(duration: float, dt: float, seed: int, source: str = "constant") -> dict
     rng = np.random.default_rng(seed)
     lat0, lon0 = WAYPOINTS_GEDSER_ROSTOCK[0]
     if source == "constant":
-        env = ConstantEnvironmentSource(
-            SeaState(hs=2.0, tp=6.0, mean_dir_deg=200.0, spread_deg=20.0)
+        env = make_environment_source(
+            "constant",
+            sea_state=SeaState(hs=2.0, tp=6.0, mean_dir_deg=200.0, spread_deg=20.0),
         )
     else:
         env = make_environment_source(source)
@@ -62,7 +63,7 @@ def run(duration: float, dt: float, seed: int, source: str = "constant") -> dict
     axs[2].plot(ts, roll)
     axs[2].set_ylabel("roll [deg]")
     axs[2].set_xlabel("t [s]")
-    fig.suptitle("Vessel motion — Gedser→Rostock (Hs=2.0 m, Tp=6 s)")
+    fig.suptitle(f"Vessel motion — Gedser→Rostock (Hs={sea.hs:.1f} m, Tp={sea.tp:.0f} s)")
     fig.savefig("out/motion.png", dpi=120)
     plt.close(fig)
 
