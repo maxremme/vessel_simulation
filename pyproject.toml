@@ -11,6 +11,7 @@ dependencies = [
     "copernicusmarine",
     "xarray",
     "netcdf4",
+    "confluent-kafka>=2.15.0",
 ]
 
 [dependency-groups]

@@ -1,4 +1,4 @@
-.PHONY: install test lint fmt sim clean
+.PHONY: install test lint fmt sim clean kafka-up kafka-down produce consume
 
 install:
 	uv sync
@@ -17,3 +17,15 @@ sim:
 
 clean:
 	rm -rf .venv .pytest_cache .ruff_cache out
+
+kafka-up:
+	docker compose up -d
+
+kafka-down:
+	docker compose down -v
+
+produce:
+	uv run python -m sim.producer
+
+consume:
+	uv run python -m sim.consumer
