@@ -72,3 +72,50 @@ class OpenMeteoSource:
             mean_dir_deg=wave_dir_to_math_toward(wave_dir),
             spread_deg=self._default_spread_deg,
         )
+
+
+DEFAULT_CMEMS_WAVE_DATASET = "cmems_mod_glo_wav_anfc_0.083deg_PT3H-i"
+_CMEMS_WAVE_VARS = ["VHM0", "VTPK", "VMDR"]
+
+
+class CMEMSSource:
+    """EnvironmentSource backed by Copernicus Marine wave model output (xarray).
+
+    open_dataset_fn is injected for testing; in production it defaults to
+    copernicusmarine.open_dataset (imported lazily so offline unit tests that
+    supply a fake need neither the package nor credentials).
+    """
+
+    def __init__(self, open_dataset_fn=None,
+                 dataset_id: str = DEFAULT_CMEMS_WAVE_DATASET,
+                 default_spread_deg: float = 25.0) -> None:
+        if open_dataset_fn is None:
+            import copernicusmarine  # lazy: only needed for live use
+            open_dataset_fn = copernicusmarine.open_dataset
+        self._open_dataset = open_dataset_fn
+        self._dataset_id = dataset_id
+        self._default_spread_deg = default_spread_deg
+
+    def sea_state(self, lat: float, lon: float, t_epoch: float) -> SeaState:
+        try:
+            ds = self._open_dataset(
+                dataset_id=self._dataset_id,
+                variables=_CMEMS_WAVE_VARS,
+                minimum_longitude=lon - 0.2, maximum_longitude=lon + 0.2,
+                minimum_latitude=lat - 0.2, maximum_latitude=lat + 0.2,
+            )
+            point = ds.sel(latitude=lat, longitude=lon, method="nearest").isel(time=-1)
+            hs = float(point["VHM0"].values)
+            tp = float(point["VTPK"].values)
+            vmdr = float(point["VMDR"].values)
+        except EnvironmentSourceError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - re-wrapped into a domain error
+            raise EnvironmentSourceError(f"CMEMS fetch failed: {exc}") from exc
+
+        return SeaState(
+            hs=hs,
+            tp=tp,
+            mean_dir_deg=wave_dir_to_math_toward(vmdr),
+            spread_deg=self._default_spread_deg,
+        )
