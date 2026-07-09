@@ -69,7 +69,7 @@ uv run python -m sim.runner --source cmems          # Copernicus Marine (require
 
 - [x] Simulation core — route, wave field, 6-DOF seakeeping, sensor emulation
 - [x] Marine data sources — open-meteo and Copernicus Marine adapters
-- [ ] Kafka streaming backbone (KRaft)
+- [x] Kafka streaming backbone (KRaft)
 - [ ] Flink motion analytics
 - [ ] Safety / anomaly detection
 - [ ] TimescaleDB + Grafana observability
