@@ -17,20 +17,22 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from sim.dynamics import SeakeepingModel, SeakeepingParams
+from sim.environment import make_environment_source
 from sim.route import WAYPOINTS_GEDSER_ROSTOCK, Route
 from sim.seastate import ConstantEnvironmentSource, SeaState
 from sim.sensors import SensorConfig, SensorSuite
 from sim.waves import WaveField, components_from_sea_state
 
 
-def run(duration: float, dt: float, seed: int) -> dict:
+def run(duration: float, dt: float, seed: int, source: str = "constant") -> dict:
     rng = np.random.default_rng(seed)
-    sea = SeaState(hs=2.0, tp=6.0, mean_dir_deg=200.0, spread_deg=20.0)
-    # Resolve the sea-state through the EnvironmentSource abstraction. Phase 1 uses
-    # a constant offline source; Phase 2 swaps in open-meteo / CMEMS adapters here
-    # without touching the physics below.
-    env = ConstantEnvironmentSource(sea)
     lat0, lon0 = WAYPOINTS_GEDSER_ROSTOCK[0]
+    if source == "constant":
+        env = ConstantEnvironmentSource(
+            SeaState(hs=2.0, tp=6.0, mean_dir_deg=200.0, spread_deg=20.0)
+        )
+    else:
+        env = make_environment_source(source)
     sea = env.sea_state(lat0, lon0, 0.0)
     field = WaveField(components_from_sea_state(sea, n=64, rng=rng))
     route = Route(waypoints=WAYPOINTS_GEDSER_ROSTOCK, speed_mps=8.0)
@@ -90,8 +92,10 @@ def main() -> None:
     ap.add_argument("--duration", type=float, default=300.0)
     ap.add_argument("--dt", type=float, default=0.02)  # 50 Hz
     ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--source", choices=["constant", "openmeteo", "cmems"],
+                    default="constant", help="environment data source")
     args = ap.parse_args()
-    summary = run(args.duration, args.dt, args.seed)
+    summary = run(args.duration, args.dt, args.seed, source=args.source)
     print("Simulation complete:")
     for k, v in summary.items():
         print(f"  {k}: {v}")

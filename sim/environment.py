@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import requests
 
-from sim.seastate import SeaState
+from sim.seastate import ConstantEnvironmentSource, EnvironmentSource, SeaState
 
 OPEN_METEO_URL = "https://marine-api.open-meteo.com/v1/marine"
 _OPEN_METEO_CURRENT_FIELDS = (
@@ -119,3 +119,15 @@ class CMEMSSource:
             mean_dir_deg=wave_dir_to_math_toward(vmdr),
             spread_deg=self._default_spread_deg,
         )
+
+
+def make_environment_source(name: str, **kwargs) -> EnvironmentSource:
+    """Build an EnvironmentSource by name: 'constant' | 'openmeteo' | 'cmems'."""
+    key = name.lower()
+    if key == "openmeteo":
+        return OpenMeteoSource(**kwargs)
+    if key == "cmems":
+        return CMEMSSource(**kwargs)
+    if key == "constant":
+        return ConstantEnvironmentSource(kwargs["sea_state"])
+    raise ValueError(f"unknown environment source: {name!r}")
