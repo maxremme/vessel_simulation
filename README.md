@@ -65,6 +65,18 @@ uv run python -m sim.runner --source openmeteo      # free marine API
 uv run python -m sim.runner --source cmems          # Copernicus Marine (requires login)
 ```
 
+### Live 3D view
+
+With Kafka broker and producer running, render the vessel's motion in real-time 3D:
+
+```bash
+make kafka-up     # start Kafka broker
+make produce      # start telemetry producer
+make viz3d        # open interactive 3D visualization
+```
+
+The 3D window shows the vessel heaving, pitching, and rolling in sync with streamed telemetry.
+
 ## Roadmap
 
 - [x] Simulation core — route, wave field, 6-DOF seakeeping, sensor emulation
