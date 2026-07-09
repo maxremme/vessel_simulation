@@ -56,6 +56,21 @@ def test_run_publishes_one_record_per_step_offline():
     assert ts == sorted(ts)
 
 
+def test_run_stops_early_and_flushes_when_should_stop_trips():
+    fake = FakeKafkaProducer()
+    calls = {"i": 0}
+
+    def should_stop():
+        calls["i"] += 1
+        return calls["i"] > 3  # allow 3 iterations, then request stop
+
+    n = run(duration=10.0, dt=0.1, seed=1, source="constant", speed=0.0,
+            vessel_id="ferry-1", producer=fake, should_stop=should_stop)
+    assert n == 3                    # stopped well before the 100 steps of duration/dt
+    assert len(fake.produced) == 3
+    assert fake.flushed is True      # flush() ran on graceful shutdown
+
+
 @pytest.mark.integration
 def test_producer_live_roundtrip():
     # requires `make kafka-up`

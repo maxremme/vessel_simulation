@@ -8,7 +8,9 @@ per-vessel order) and carry event-time as the Kafka message timestamp.
 from __future__ import annotations
 
 import argparse
+import signal
 import time
+from collections.abc import Callable
 
 import numpy as np
 
@@ -48,7 +50,8 @@ class TelemetryProducer:
 
 def run(duration: float, dt: float, seed: int, source: str, speed: float,
         vessel_id: str, producer=None, topic: str = DEFAULT_TOPIC,
-        bootstrap: str = DEFAULT_BOOTSTRAP) -> int:
+        bootstrap: str = DEFAULT_BOOTSTRAP,
+        should_stop: Callable[[], bool] | None = None) -> int:
     rng = np.random.default_rng(seed)
     lat0, lon0 = WAYPOINTS_GEDSER_ROSTOCK[0]
     if source == "constant":
@@ -69,15 +72,22 @@ def run(duration: float, dt: float, seed: int, source: str, speed: float,
     state = model.initial_state()
     prev = state
     published = 0
-    for _ in range(n):
-        prev, state = state, model.step(state, dt)
-        imu = sensors.imu(state, prev, dt)
-        gps = sensors.gps(state)
-        tp.publish(build_record(vessel_id, base_epoch_ms, state, imu, gps))
-        published += 1
-        if speed > 0:
-            time.sleep(dt / speed)
-    tp.flush()
+    # flush() in `finally` is the safety net: it runs whether the loop finishes
+    # normally, is stopped by a signal via should_stop, or raises — so no
+    # produced-but-undelivered record is stranded on shutdown.
+    try:
+        for _ in range(n):
+            if should_stop is not None and should_stop():
+                break
+            prev, state = state, model.step(state, dt)
+            imu = sensors.imu(state, prev, dt)
+            gps = sensors.gps(state)
+            tp.publish(build_record(vessel_id, base_epoch_ms, state, imu, gps))
+            published += 1
+            if speed > 0:
+                time.sleep(dt / speed)
+    finally:
+        tp.flush()
     return published
 
 
@@ -94,10 +104,23 @@ def main() -> None:
     ap.add_argument("--bootstrap", default=DEFAULT_BOOTSTRAP)
     ap.add_argument("--topic", default=DEFAULT_TOPIC)
     args = ap.parse_args()
+
+    # Graceful shutdown: a tiny signal handler flips a flag for BOTH Ctrl-C
+    # (SIGINT) and `docker stop`/`kill` (SIGTERM). The run loop checks the flag
+    # and exits cleanly, then flushes — no traceback, no lost records.
+    stopping = {"flag": False}
+
+    def _request_stop(signum, _frame):
+        stopping["flag"] = True
+
+    signal.signal(signal.SIGINT, _request_stop)
+    signal.signal(signal.SIGTERM, _request_stop)
+
     print(f"Producing to topic '{args.topic}' at {args.bootstrap} "
-          f"(source={args.source}, speed={args.speed})")
+          f"(source={args.source}, speed={args.speed}) — Ctrl-C to stop")
     n = run(args.duration, args.dt, args.seed, args.source, args.speed,
-            args.vessel_id, topic=args.topic, bootstrap=args.bootstrap)
+            args.vessel_id, topic=args.topic, bootstrap=args.bootstrap,
+            should_stop=lambda: stopping["flag"])
     print(f"Published {n} telemetry records.")
 
 
