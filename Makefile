@@ -1,4 +1,4 @@
-.PHONY: install test lint fmt sim clean kafka-up kafka-down produce consume
+.PHONY: install test lint fmt sim clean kafka-up kafka-down produce consume viz3d
 
 install:
 	uv sync
@@ -29,3 +29,6 @@ produce:
 
 consume:
 	uv run python -m sim.consumer
+
+viz3d:
+	uv run python -m sim.viz3d

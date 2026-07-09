@@ -12,6 +12,7 @@ dependencies = [
     "xarray",
     "netcdf4",
     "confluent-kafka>=2.15.0",
+    "pyvista>=0.48.4",
 ]
 
 [dependency-groups]
