@@ -26,6 +26,13 @@ def _make_consumer(bootstrap: str, group_id: str):
 def consume(bootstrap: str = DEFAULT_BOOTSTRAP, topic: str = DEFAULT_TOPIC,
             group_id: str = DEFAULT_GROUP, max_messages: int | None = None,
             consumer=None) -> list[dict]:
+    """Bounded verification read: collect records into a list, then return.
+
+    Polls and collects records until it has `max_messages` (if set) OR the
+    stream goes idle (a poll returns no message). Returns the collected
+    records. For indefinite streaming, use the CLI (`python -m sim.consumer`),
+    which streams via `_stream()` instead of accumulating an unbounded list.
+    """
     if consumer is None:
         consumer = _make_consumer(bootstrap, group_id)
     consumer.subscribe([topic])
@@ -46,6 +53,7 @@ def consume(bootstrap: str = DEFAULT_BOOTSTRAP, topic: str = DEFAULT_TOPIC,
 
 
 def main() -> None:
+    """CLI entry point: stream and print telemetry records indefinitely."""
     ap = argparse.ArgumentParser(description="Consume vessel telemetry from Kafka")
     ap.add_argument("--bootstrap", default=DEFAULT_BOOTSTRAP)
     ap.add_argument("--topic", default=DEFAULT_TOPIC)
@@ -58,6 +66,7 @@ def main() -> None:
 
 
 def _stream(bootstrap: str, topic: str, group_id: str):
+    """Yield decoded records indefinitely (until interrupted); never returns a list."""
     consumer = _make_consumer(bootstrap, group_id)
     consumer.subscribe([topic])
     try:

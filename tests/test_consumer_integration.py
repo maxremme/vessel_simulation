@@ -16,6 +16,14 @@ class _FakeMsg:
         return self._value
 
 
+class _FakeErrorMsg:
+    def error(self):
+        return "kafka error: broker down"
+
+    def value(self):
+        raise AssertionError("value() should not be called when error() is set")
+
+
 class FakeKafkaConsumer:
     def __init__(self, messages):
         self._messages = list(messages)
@@ -39,6 +47,13 @@ def test_consume_decodes_json_values_offline():
     out = consume(topic="vessel.telemetry", max_messages=2, consumer=fake)
     assert fake.subscribed == ["vessel.telemetry"]
     assert [r["heave_m"] for r in out] == [0.5, 0.7]
+    assert fake.closed is True
+
+
+def test_consume_raises_on_message_error_offline():
+    fake = FakeKafkaConsumer([_FakeErrorMsg()])
+    with pytest.raises(RuntimeError):
+        consume(topic="vessel.telemetry", max_messages=1, consumer=fake)
     assert fake.closed is True
 
 

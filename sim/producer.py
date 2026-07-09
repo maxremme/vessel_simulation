@@ -15,7 +15,7 @@ import numpy as np
 from sim.dynamics import SeakeepingModel, SeakeepingParams
 from sim.environment import make_environment_source
 from sim.route import WAYPOINTS_GEDSER_ROSTOCK, Route
-from sim.seastate import ConstantEnvironmentSource, SeaState
+from sim.seastate import SeaState
 from sim.sensors import SensorConfig, SensorSuite
 from sim.telemetry import TelemetryRecord, build_record
 from sim.waves import WaveField, components_from_sea_state
@@ -51,8 +51,9 @@ def run(duration: float, dt: float, seed: int, source: str, speed: float,
     rng = np.random.default_rng(seed)
     lat0, lon0 = WAYPOINTS_GEDSER_ROSTOCK[0]
     if source == "constant":
-        env = ConstantEnvironmentSource(
-            SeaState(hs=2.0, tp=6.0, mean_dir_deg=200.0, spread_deg=20.0))
+        env = make_environment_source(
+            "constant",
+            sea_state=SeaState(hs=2.0, tp=6.0, mean_dir_deg=200.0, spread_deg=20.0))
     else:
         env = make_environment_source(source)
     sea = env.sea_state(lat0, lon0, 0.0)
