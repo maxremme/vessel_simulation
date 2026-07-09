@@ -47,7 +47,8 @@ class TelemetryProducer:
 
 
 def run(duration: float, dt: float, seed: int, source: str, speed: float,
-        vessel_id: str, producer=None) -> int:
+        vessel_id: str, producer=None, topic: str = DEFAULT_TOPIC,
+        bootstrap: str = DEFAULT_BOOTSTRAP) -> int:
     rng = np.random.default_rng(seed)
     lat0, lon0 = WAYPOINTS_GEDSER_ROSTOCK[0]
     if source == "constant":
@@ -62,7 +63,7 @@ def run(duration: float, dt: float, seed: int, source: str, speed: float,
     model = SeakeepingModel(route, field, SeakeepingParams())
     sensors = SensorSuite(route, SensorConfig(), rng)
 
-    tp = TelemetryProducer(producer=producer)
+    tp = TelemetryProducer(producer=producer, topic=topic, bootstrap=bootstrap)
     base_epoch_ms = int(time.time() * 1000)
     n = int(duration / dt)
     state = model.initial_state()
@@ -93,13 +94,10 @@ def main() -> None:
     ap.add_argument("--bootstrap", default=DEFAULT_BOOTSTRAP)
     ap.add_argument("--topic", default=DEFAULT_TOPIC)
     args = ap.parse_args()
-    # real Producer built lazily inside TelemetryProducer
-    # allow overriding topic/bootstrap for the real producer
-    tp_holder = TelemetryProducer(topic=args.topic, bootstrap=args.bootstrap)
     print(f"Producing to topic '{args.topic}' at {args.bootstrap} "
           f"(source={args.source}, speed={args.speed})")
     n = run(args.duration, args.dt, args.seed, args.source, args.speed,
-            args.vessel_id, producer=tp_holder._producer)
+            args.vessel_id, topic=args.topic, bootstrap=args.bootstrap)
     print(f"Published {n} telemetry records.")
 
 
